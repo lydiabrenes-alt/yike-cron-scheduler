@@ -2,32 +2,36 @@ name: 定时触发器
 
 on:
   schedule:
-    # UTC 23:07 = 北京时间 07:07 行业情报
+    # UTC 23:07 = 北京时间 07:07 每日行业情报
     - cron: "7 23 * * *"
-    # UTC 01:03 周一 = 北京时间 09:03 GEO周报
-    - cron: "3 1 * * 1"
-    # UTC 01:13 周一 = 北京时间 09:13 经营周报
-    - cron: "13 1 * * 1"
   workflow_dispatch:
 
 jobs:
-  trigger:
+  trigger-industry:
     runs-on: ubuntu-latest
     steps:
       - name: Trigger industry brief
         run: |
           gh workflow run intelligence-industry.yml -R lydiabrenes-alt/yike-ai-operations-team
         env:
-          GH_TOKEN: \${{ secrets.GH_PAT }}
-      - name: Trigger GEO report (周一)
-        if: github.event.schedule == "3 1 * * 1"
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+
+  trigger-weekly:
+    runs-on: ubuntu-latest
+    if: github.event.schedule != ""
+    steps:
+      - name: Check Monday
+        id: day
+        run: echo "dow=$(date +%u)" >> $GITHUB_OUTPUT
+      - name: Trigger GEO report
+        if: steps.day.outputs.dow == "1"
         run: |
           gh workflow run intelligence-geo-weekly.yml -R lydiabrenes-alt/yike-ai-operations-team
         env:
-          GH_TOKEN: \${{ secrets.GH_PAT }}
-      - name: Trigger ops report (周一)
-        if: github.event.schedule == "13 1 * * 1"
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+      - name: Trigger ops report
+        if: steps.day.outputs.dow == "1"
         run: |
           gh workflow run intelligence-ops-weekly.yml -R lydiabrenes-alt/yike-ai-operations-team
         env:
-          GH_TOKEN: \${{ secrets.GH_PAT }}
+          GH_TOKEN: ${{ secrets.GH_PAT }}
