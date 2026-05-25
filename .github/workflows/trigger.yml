@@ -2,7 +2,6 @@ name: 定时触发器
 
 on:
   schedule:
-    # UTC 23:07 = 北京时间 07:07 每日行业情报
     - cron: "7 23 * * *"
   workflow_dispatch:
 
@@ -18,19 +17,19 @@ jobs:
 
   trigger-weekly:
     runs-on: ubuntu-latest
-    if: github.event.schedule != ""
+    if: github.event_name == 'schedule'
     steps:
       - name: Check Monday
         id: day
         run: echo "dow=$(date +%u)" >> $GITHUB_OUTPUT
       - name: Trigger GEO report
-        if: steps.day.outputs.dow == "1"
+        if: steps.day.outputs.dow == '1'
         run: |
           gh workflow run intelligence-geo-weekly.yml -R lydiabrenes-alt/yike-ai-operations-team
         env:
           GH_TOKEN: ${{ secrets.GH_PAT }}
       - name: Trigger ops report
-        if: steps.day.outputs.dow == "1"
+        if: steps.day.outputs.dow == '1'
         run: |
           gh workflow run intelligence-ops-weekly.yml -R lydiabrenes-alt/yike-ai-operations-team
         env:
